@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Central Iowa Fixer-Upper & Rental Deal Finder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              DEFAULT: '#156b54',
+              dark: '#0f5240',
+              light: '#1d8a6d',
+              50: '#eef8f5',
+              100: '#d5eee6',
+              900: '#0a3328',
+            },
+            accent: {
+              DEFAULT: '#f97316',
+              dark: '#ea580c',
+              light: '#fb923c',
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-brand selection:text-white">
+
+  <!-- Toast Notification Banner (No alert() used) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-brand text-white shadow-md border-b border-brand-dark">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between py-3 gap-3">
+        <!-- Brand Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-accent" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h12a1 1 0 001-1V9.5M9 21V13h6v8" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">Central Iowa Deal Finder</h1>
+              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-accent text-white uppercase tracking-wider">Junior's Pro Finish</span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/15 border border-white/25 text-emerald-50">Last Updated: Dec 20, 2026</span>
+            </div>
+            <p class="text-xs text-emerald-100/90">Marshalltown &bull; Toledo &bull; Tama &bull; Grinnell &bull; Montezuma</p>
+          </div>
+        </div>
+
+        <!-- Global Actions -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="openGlossaryModal()" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1.5 transition" title="Investor Terms Cheat Sheet">
+            <svg class="w-4 h-4 text-accent-light" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            <span class="hidden md:inline">Deal Terms</span>
+          </button>
+
+          <button onclick="exportCSV()" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1.5 transition" title="Export Pipeline to CSV">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            <span>CSV</span>
+          </button>
+
+          <button onclick="exportJSON()" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1.5 transition" title="Backup Data as JSON">
+            <span>JSON</span>
+          </button>
+
+          <label class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer" title="Restore JSON Backup">
+            <span>Import</span>
+            <input type="file" id="json-import-input" accept=".json" class="hidden" onchange="importJSON(event)" />
+          </label>
+
+          <button onclick="toggleTheme()" id="theme-toggle-btn" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition" title="Toggle Light/Dark Mode" aria-label="Toggle Light/Dark Mode">
+            <svg id="theme-icon-sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            <svg id="theme-icon-moon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Primary Navigation Tabs -->
+      <nav class="flex gap-1 overflow-x-auto pb-0 -mb-px" aria-label="Main Tabs">
+        <button onclick="switchTab('pipeline')" id="tab-btn-pipeline" class="tab-btn px-4 py-3 text-sm font-bold border-b-4 border-accent text-white whitespace-nowrap flex items-center gap-2 transition">
+          <span>1. Deal Pipeline</span>
+          <span id="nav-deal-count" class="px-2 py-0.5 text-xs rounded-full bg-white/20 text-white">30</span>
+        </button>
+        <button onclick="switchTab('calculator')" id="tab-btn-calculator" class="tab-btn px-4 py-3 text-sm font-semibold border-b-4 border-transparent text-emerald-100/80 hover:text-white whitespace-nowrap flex items-center gap-2 transition">
+          <span>2. Deal & Rehab Calculator</span>
+        </button>
+        <button onclick="switchTab('driving')" id="tab-btn-driving" class="tab-btn px-4 py-3 text-sm font-semibold border-b-4 border-transparent text-emerald-100/80 hover:text-white whitespace-nowrap flex items-center gap-2 transition">
+          <span>3. Driving for Dollars</span>
+          <span id="nav-lead-count" class="px-2 py-0.5 text-xs rounded-full bg-accent text-white">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: DEAL PIPELINE                                                  -->
+    <!-- ===================================================================== -->
+    <section id="tab-pipeline" class="space-y-6">
+
+      <!-- KPI Scorecard Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Filtered Deals</p>
+          <p id="kpi-total-deals" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">30</p>
+          <p id="kpi-city-breakdown" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Across 5 Central IA Towns</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Avg All-In Cost</p>
+          <p id="kpi-avg-allin" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">$85,729</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Offer + Self-Perform Rehab</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Avg Day-1 Equity</p>
+          <p id="kpi-avg-equity" class="text-2xl font-extrabold text-brand dark:text-emerald-400 mt-1">$59,604</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">ARV minus All-In Cost</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Avg Unlevered Cap</p>
+          <p id="kpi-avg-cap" class="text-2xl font-extrabold text-brand dark:text-emerald-400 mt-1">11.2%</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Annual NOI / All-In Cost</p>
+        </div>
+
+        <!-- Top Pick Highlight Card -->
+        <div class="bg-gradient-to-br from-brand to-brand-dark text-white rounded-2xl p-4 shadow-sm border border-brand-light/30 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider bg-accent text-white px-2 py-0.5 rounded-full">#1 Top Pick</span>
+              <span class="text-xs font-semibold text-emerald-100">13.0% Cap</span>
+            </div>
+            <p class="text-base font-extrabold mt-1.5 leading-snug">205 S 3rd Ave</p>
+            <p class="text-xs text-emerald-100">Marshalltown &bull; 3bd/1ba &bull; 140+ DOM</p>
+          </div>
+          <button onclick="loadDealIntoCalculator('deal-4')" class="mt-2.5 w-full py-1.5 px-3 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold text-white transition text-center">
+            Underwrite Top Pick &rarr;
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter & Action Toolbar -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <!-- City Filter Pills -->
+          <div class="flex items-center gap-1.5 flex-wrap" id="city-filter-pills">
+            <button onclick="setCityFilter('All')" data-city="All" class="city-pill px-3.5 py-2 rounded-xl text-xs font-bold bg-brand text-white shadow-sm transition">All Towns</button>
+            <button onclick="setCityFilter('Marshalltown')" data-city="Marshalltown" class="city-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Marshalltown</button>
+            <button onclick="setCityFilter('Toledo')" data-city="Toledo" class="city-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Toledo</button>
+            <button onclick="setCityFilter('Tama')" data-city="Tama" class="city-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Tama</button>
+            <button onclick="setCityFilter('Grinnell')" data-city="Grinnell" class="city-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Grinnell</button>
+            <button onclick="setCityFilter('Montezuma')" data-city="Montezuma" class="city-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Montezuma</button>
+          </div>
+
+          <!-- Add New Deal & Reset Buttons -->
+          <div class="flex items-center gap-2">
+            <button onclick="openDealModal()" class="px-4 py-2 rounded-xl bg-accent hover:bg-accent-dark text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+              <span>Add Deal</span>
+            </button>
+            <button onclick="resetToDefaultDeals()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold transition" title="Restore original 24 listings">
+              Reset Defaults
+            </button>
+          </div>
+        </div>
+
+        <!-- Secondary Search, Status, and Sort Controls -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="text" id="pipeline-search" oninput="renderPipeline()" placeholder="Search address, MLS, notes..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand" />
+          </div>
+
+          <div>
+            <select id="pipeline-status-filter" onchange="renderPipeline()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand">
+              <option value="All">Status: All Listings</option>
+              <option value="Active">Active Only</option>
+              <option value="Contingent">Active - Contingent</option>
+              <option value="Pending">Pending (Backup Targets)</option>
+              <option value="Foreclosure">Foreclosure / Auction</option>
+              <option value="Auction">Auction Only</option>
+              <option value="New">NEW Leads (Dec 20, 2026)</option>
+              <option value="Multi-Family">Multi-Family / Duplex / Triplex</option>
+              <option value="Field Lead">Driving-for-Dollars Leads</option>
+            </select>
+          </div>
+
+          <div>
+            <select id="pipeline-sort" onchange="renderPipeline()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand">
+              <option value="default">Sort: Pipeline Order</option>
+              <option value="cap-desc">Sort: Highest Cap Rate</option>
+              <option value="equity-desc">Sort: Highest Day-1 Equity</option>
+              <option value="allin-asc">Sort: Lowest All-In Cost</option>
+              <option value="list-asc">Sort: Lowest List Price</option>
+              <option value="rent-desc">Sort: Highest Monthly Rent</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Property Cards Grid -->
+      <div id="pipeline-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <!-- Rendered via JS -->
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: DEAL & REHAB CALCULATOR + BRRRR SIMULATOR                      -->
+    <!-- ===================================================================== -->
+    <section id="tab-calculator" class="hidden space-y-6">
+
+      <!-- Deal Selector Header Bar -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex-1">
+          <label for="calc-deal-select" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Load Property to Underwrite</label>
+          <select id="calc-deal-select" onchange="handleCalcSelectChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand">
+            <!-- Populated via JS -->
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap pt-2 md:pt-5">
+          <button onclick="saveCalcToPipeline()" class="px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            <span>Save Updated Numbers Back to Pipeline</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main 2-Column Calculator Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left 7 Cols: Purchase Inputs + 8-Trade Rehab Breakdown -->
+        <div class="lg:col-span-7 space-y-6">
+
+          <!-- Acquisition & Rental Inputs -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-brand/10 text-brand dark:text-emerald-400 flex items-center justify-center text-xs font-black">1</span>
+                <span>Acquisition & Rental Assumptions</span>
+              </h2>
+              <span id="calc-property-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Marshalltown &bull; 3bd/1ba</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Target Offer Price ($)</label>
+                <input type="number" id="calc-offer" oninput="recalculateAll()" class="w-full px-3.5 py-2.5 rounded-xl bg-amber-50/60 dark:bg-slate-800 border border-amber-300 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Closing & Holding Costs ($)</label>
+                <input type="number" id="calc-closing" value="2500" oninput="recalculateAll()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Estimated ARV (After-Repair Value $)</label>
+                <input type="number" id="calc-arv" oninput="recalculateAll()" class="w-full px-3.5 py-2.5 rounded-xl bg-amber-50/60 dark:bg-slate-800 border border-amber-300 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Expected Gross Monthly Rent ($)</label>
+                <input type="number" id="calc-rent" oninput="recalculateAll()" class="w-full px-3.5 py-2.5 rounded-xl bg-amber-50/60 dark:bg-slate-800 border border-amber-300 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand" />
+              </div>
+              <div class="sm:col-span-2">
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-xs font-semibold text-slate-600 dark:text-slate-400">Operating Expense Reserve % (Taxes, Insurance, 8% Vacancy, 10% CapEx/Maint)</label>
+                  <span id="calc-opex-label" class="text-xs font-extrabold text-brand dark:text-emerald-400">38%</span>
+                </div>
+                <input type="range" id="calc-opex" min="25" max="55" step="1" value="38" oninput="recalculateAll()" class="w-full accent-brand cursor-pointer" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Trade-by-Trade Self-Perform Rehab Estimator -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-accent/15 text-accent flex items-center justify-center text-xs font-black">2</span>
+                <span>Self-Perform Rehab Estimator (Materials + Crew Labor)</span>
+              </h2>
+              <span id="calc-rehab-total-badge" class="px-3 py-1 rounded-full bg-accent text-white text-xs font-extrabold">Total Rehab: $26,000</span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <th class="py-2 pr-2">Trade / Scope Line Item</th>
+                    <th class="py-2 px-2 w-28">Materials ($)</th>
+                    <th class="py-2 px-2 w-28">Labor ($)</th>
+                    <th class="py-2 pl-2 text-right w-24">Line Total</th>
+                  </tr>
+                </thead>
+                <tbody id="rehab-lines-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Room-by-Room Walkthrough Checklist & Photo Notes -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-lg bg-brand/10 text-brand dark:text-emerald-400 flex items-center justify-center text-xs font-black">3</span>
+                  <span>Room-by-Room Walkthrough & Photo Notes</span>
+                </h2>
+                <p id="walkthrough-deal-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Saved per property &bull; Tap Pass, Rehab, or Red Flag while walking</p>
+              </div>
+              <span id="walkthrough-summary-badge" class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold">0 Red Flags</span>
+            </div>
+
+            <div id="walkthrough-rooms-container" class="space-y-3">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Live Underwriting Outputs + BRRRR Cash-Out Refi Simulator -->
+        <div class="lg:col-span-5 space-y-6">
+
+          <!-- Deal Scorecard Output -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Deal Underwriting Results</h2>
+              <span id="calc-70-verdict" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">Passes 70% Rule</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total All-In Cost</p>
+                <p id="out-allin" class="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">$77,000</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Offer + Rehab + Closing</p>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-brand dark:text-emerald-400">Day-1 Forced Equity</p>
+                <p id="out-equity" class="text-xl font-extrabold text-brand dark:text-emerald-400 mt-0.5">$68,000</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">ARV minus All-In Cost</p>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">70% Rule Max Offer</p>
+                <p id="out-mao" class="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">$75,500</p>
+                <p id="out-mao-diff" class="text-[11px] text-emerald-600 font-semibold mt-0.5">$27,000 below ceiling</p>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Rent-to-Cost Ratio</p>
+                <p id="out-rent-ratio" class="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">1.69%</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Target: 1.20% &ndash; 1.50%+</p>
+              </div>
+            </div>
+
+            <!-- NOI & Cap Rate Banner -->
+            <div class="p-4 rounded-xl bg-brand text-white flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold text-emerald-100">Monthly NOI (After OpEx)</p>
+                <p id="out-monthly-noi" class="text-2xl font-extrabold">$806<span class="text-sm font-medium text-emerald-100">/mo</span></p>
+                <p id="out-annual-noi" class="text-xs text-emerald-100/90 mt-0.5">$9,672 / year net operating income</p>
+              </div>
+              <div class="text-right">
+                <p class="text-xs font-semibold text-emerald-100">Unlevered Cap Rate</p>
+                <p id="out-cap-rate" class="text-3xl font-black text-accent-light">12.6%</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- BRRRR Cash-Out Refinance Simulator -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-extrabold text-slate-900 dark:text-white">BRRRR Cash-Out Refi Simulator</h2>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-accent/15 text-accent">Recycle Capital</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Refi LTV (%)</label>
+                <input type="number" id="brrrr-ltv" value="75" min="50" max="85" oninput="recalculateAll()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Rate (%)</label>
+                <input type="number" id="brrrr-rate" value="7.25" step="0.125" oninput="recalculateAll()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Term (Yrs)</label>
+                <select id="brrrr-term" onchange="recalculateAll()" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                  <option value="30" selected>30 Yrs</option>
+                  <option value="25">25 Yrs</option>
+                  <option value="20">20 Yrs</option>
+                  <option value="15">15 Yrs</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 text-sm">
+              <div class="flex justify-between">
+                <span class="text-slate-600 dark:text-slate-400">New Refi Loan Amount (at ARV)</span>
+                <span id="out-refi-loan" class="font-extrabold text-slate-900 dark:text-white">$108,750</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-600 dark:text-slate-400">Cash Left in Deal / (Cash Out)</span>
+                <span id="out-cash-left" class="font-extrabold text-brand dark:text-emerald-400">-$31,750 (100% Cash Out!)</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-600 dark:text-slate-400">Monthly Mortgage (P&I)</span>
+                <span id="out-mortgage" class="font-bold text-slate-900 dark:text-white">$742/mo</span>
+              </div>
+              <div class="flex justify-between items-center pt-2.5 border-t border-slate-200 dark:border-slate-800">
+                <span class="font-bold text-slate-900 dark:text-white">Net Cash Flow After Mortgage</span>
+                <span id="out-net-cashflow" class="text-lg font-black text-brand dark:text-emerald-400">+$64/mo</span>
+              </div>
+            </div>
+
+            <!-- Quick Partner Pitch & Assessor Bar inside Calculator -->
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <button type="button" onclick="openPitchModal(activeCalcDealId)" class="flex-1 py-2.5 px-3.5 rounded-xl bg-accent hover:bg-accent-dark text-white text-xs font-extrabold shadow-sm transition text-center">
+                Generate Partner Pitch
+              </button>
+              <div id="calc-quick-links" class="flex items-center gap-1.5">
+                <!-- Populated via JS -->
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: DRIVING FOR DOLLARS (FIELD LEAD CAPTURE)                       -->
+    <!-- ===================================================================== -->
+    <section id="tab-driving" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left 6 Cols: Mobile Field Capture Form -->
+        <div class="lg:col-span-6 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+          <div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-accent/15 text-accent mb-2">Field Scouting Tool</span>
+            <h2 class="text-xl font-extrabold text-slate-900 dark:text-white">Log a Spotted Property</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Spotted a rundown house along US-30 or in Marshalltown, Toledo, Tama, or Grinnell? Log it here in 15 seconds and send it straight to your deal pipeline.</p>
+          </div>
+
+          <form id="driving-form" onsubmit="submitFieldLead(event)" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Street Address *</label>
+                <input type="text" id="lead-address" required placeholder="e.g. 412 S 5th St" class="w-full px-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Town *</label>
+                <select id="lead-city" class="w-full px-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand">
+                  <option value="Marshalltown">Marshalltown</option>
+                  <option value="Toledo">Toledo</option>
+                  <option value="Tama">Tama</option>
+                  <option value="Grinnell">Grinnell</option>
+                  <option value="Montezuma">Montezuma</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Exterior & Rehab Condition Checkboxes -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Exterior & Rehab Clues (Tap all that apply)</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 cursor-pointer hover:border-brand transition">
+                  <input type="checkbox" name="lead-clues" value="Overgrown Yard / Tall Grass" class="w-4 h-4 accent-brand rounded" />
+                  <span class="text-xs font-semibold">Overgrown Yard / Weeds</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 cursor-pointer hover:border-brand transition">
+                  <input type="checkbox" name="lead-clues" value="Peeling Paint / Rough Soffit" class="w-4 h-4 accent-brand rounded" />
+                  <span class="text-xs font-semibold">Peeling Paint / Rough Soffit</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 cursor-pointer hover:border-brand transition">
+                  <input type="checkbox" name="lead-clues" value="Roof Tarp / Missing Shingles" class="w-4 h-4 accent-brand rounded" />
+                  <span class="text-xs font-semibold">Roof Tarp / Missing Shingles</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 cursor-pointer hover:border-brand transition">
+                  <input type="checkbox" name="lead-clues" value="Boarded / Appears Vacant" class="w-4 h-4 accent-brand rounded" />
+                  <span class="text-xs font-semibold">Boarded / Appears Vacant</span>
+                </label>
+                <label class="sm:col-span-2 flex items-center gap-2.5 p-3 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/40 cursor-pointer">
+                  <input type="checkbox" name="lead-clues" value="Good Drywall / Cosmetic Sweet-Spot" class="w-4 h-4 accent-brand rounded" />
+                  <span class="text-xs font-bold text-brand dark:text-emerald-400">Good Drywall / Interior Cosmetic Sweet-Spot</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Rough Size & Initial Offer/Rehab Ballpark -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Est. Beds/Baths</label>
+                <input type="text" id="lead-beds" value="3bd/1ba" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Target Offer ($)</label>
+                <input type="number" id="lead-offer" value="45000" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Est. Rehab ($)</label>
+                <input type="number" id="lead-rehab" value="22000" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Est. Rent ($/mo)</label>
+                <input type="number" id="lead-rent" value="1200" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Scouting Notes / Cross Street / FSBO Phone</label>
+              <textarea id="lead-notes" rows="2" placeholder="e.g. Corner of S 5th & Linn; roof looks solid, porch needs paint, mail piling up..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand"></textarea>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-accent hover:bg-accent-dark text-white text-sm font-extrabold shadow-md flex items-center justify-center gap-2 transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+              <span>Save & Send Directly to Deal Pipeline</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Right 6 Cols: Saved Field Leads + County Assessor Quick Links + Cheat Sheet -->
+        <div class="lg:col-span-6 space-y-6">
+
+          <!-- Field Leads Queue -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Your Driving-for-Dollars Leads</h3>
+              <span id="field-leads-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand/10 text-brand dark:text-emerald-400">0 Logged</span>
+            </div>
+            <div id="field-leads-list" class="space-y-3">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <!-- County Assessor & Scouting Cheat Sheet -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <svg class="w-5 h-5 text-brand dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              <span>Quick County Assessor Lookup (Find Owner & Taxes)</span>
+            </h3>
+            <p class="text-xs text-slate-600 dark:text-slate-400">Once you jot down an address while driving, check the county Beacon site to see who owns it, their mailing address, and property tax status:</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <a href="https://beacon.schneidercorp.com/Application.aspx?AppID=165&LayerID=2145&PageTypeID=2&PageID=1108" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-brand bg-slate-50 dark:bg-slate-800 text-xs font-bold flex items-center justify-between transition">
+                <span>Marshall County</span>
+                <span class="text-brand dark:text-emerald-400">&nearr;</span>
+              </a>
+              <a href="https://beacon.schneidercorp.com/Application.aspx?AppID=354&LayerID=3741&PageTypeID=2&PageID=2411" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-brand bg-slate-50 dark:bg-slate-800 text-xs font-bold flex items-center justify-between transition">
+                <span>Tama County</span>
+                <span class="text-brand dark:text-emerald-400">&nearr;</span>
+              </a>
+              <a href="https://beacon.schneidercorp.com/Application.aspx?AppID=344&LayerID=3634&PageTypeID=2&PageID=2354" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-brand bg-slate-50 dark:bg-slate-800 text-xs font-bold flex items-center justify-between transition">
+                <span>Poweshiek (Grinnell)</span>
+                <span class="text-brand dark:text-emerald-400">&nearr;</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Seller Outreach & Follow-Up Tracker -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                  <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+                  <span>Seller Outreach & Follow-Up Tracker</span>
+                </h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Track texts, calls, letters, and follow-up dates for off-market & field leads</p>
+              </div>
+              <span id="outreach-due-badge" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">0 Due</span>
+            </div>
+
+            <!-- Quick Outreach Scripts -->
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Quick Outreach Scripts</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="copyOutreachScript('sms')" class="px-2.5 py-1 rounded-lg bg-brand text-white text-[11px] font-bold hover:bg-brand-dark transition">Copy SMS</button>
+                  <button type="button" onclick="copyOutreachScript('letter')" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-[11px] font-bold hover:bg-slate-300 transition">Copy Letter</button>
+                </div>
+              </div>
+              <p id="outreach-script-preview" class="text-xs text-slate-600 dark:text-slate-300 italic">"Hi [Owner], I'm Felipe with Junior's Pro Finish locally in Central Iowa. We fix up older houses and rent them out—are you open to a quick cash or hassle-free offer on [Address] as-is?"</p>
+            </div>
+
+            <div id="outreach-tracker-list" class="space-y-2.5">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- PARTNER DEAL PITCH MODAL                                              -->
+  <!-- ===================================================================== -->
+  <div id="pitch-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 my-8">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-accent">60-Second Deal Brief</span>
+          <h3 id="pitch-modal-title" class="text-lg font-extrabold text-slate-900 dark:text-white">Partner Deal Pitch</h3>
+        </div>
+        <button onclick="closePitchModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div id="pitch-printable-card" class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
+        <pre id="pitch-text-output" class="whitespace-pre-wrap font-sans text-xs sm:text-sm text-slate-800 dark:text-slate-100 leading-relaxed"></pre>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+        <button type="button" onclick="closePitchModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold">Close</button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="printPitchSummary()" class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-900 dark:text-white text-xs font-extrabold transition">
+            Print / Save PDF
+          </button>
+          <button type="button" onclick="copyPitchText()" class="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-extrabold shadow-sm transition">
+            Copy Text Pitch for Partner
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ADD / EDIT DEAL MODAL                                                 -->
+  <!-- ===================================================================== -->
+  <div id="deal-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5 my-8">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <h3 id="deal-modal-title" class="text-lg font-extrabold text-slate-900 dark:text-white">Add Property to Pipeline</h3>
+        <button onclick="closeDealModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="deal-modal-form" onsubmit="saveDealModal(event)" class="space-y-4">
+        <input type="hidden" id="modal-deal-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Street Address *</label>
+            <input type="text" id="modal-address" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Town *</label>
+            <select id="modal-city" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+              <option value="Marshalltown">Marshalltown</option>
+              <option value="Toledo">Toledo</option>
+              <option value="Tama">Tama</option>
+              <option value="Grinnell">Grinnell</option>
+              <option value="Montezuma">Montezuma</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Status</label>
+            <input type="text" id="modal-status" value="Active" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">MLS # / Source</label>
+            <input type="text" id="modal-mls" value="MLS Active" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Brokerage / Seller</label>
+            <input type="text" id="modal-brokerage" value="Local MLS" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Beds / Baths</label>
+            <input type="text" id="modal-beds" value="3bd/1ba" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Sq Ft</label>
+            <input type="number" id="modal-sqft" value="1100" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Year Built</label>
+            <input type="number" id="modal-year" value="1920" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Days on Market</label>
+            <input type="text" id="modal-dom" value="30 days" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">List Price ($)</label>
+            <input type="number" id="modal-list" required value="75000" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Target Offer ($)</label>
+            <input type="number" id="modal-offer" required value="55000" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Est. Rehab ($)</label>
+            <input type="number" id="modal-rehab" required value="20000" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Est. ARV ($)</label>
+            <input type="number" id="modal-arv" required value="135000" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Est. Rent ($/mo)</label>
+            <input type="number" id="modal-rent" required value="1200" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">OpEx Reserve (%)</label>
+            <input type="number" id="modal-opex" required value="38" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Investor Angle & Notes</label>
+          <textarea id="modal-notes" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" onclick="closeDealModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-extrabold shadow-sm">Save Deal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- INVESTOR TERMS GLOSSARY MODAL                                         -->
+  <!-- ===================================================================== -->
+  <div id="glossary-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 my-8">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Plain-English Investor Cheat Sheet</h3>
+        <button onclick="closeGlossaryModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs max-h-[65vh] overflow-y-auto pr-1">
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+          <p class="font-extrabold text-brand dark:text-emerald-400 text-sm">ARV (After-Repair Value)</p>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">What the house will be worth on the open market once all your drywall, paint, flooring, and repairs are finished.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+          <p class="font-extrabold text-brand dark:text-emerald-400 text-sm">The 70% Rule (Max Offer)</p>
+          <p class="text-slate-600 dark:text-slate-300 mt-1"><strong>(ARV &times; 70%) &minus; Rehab Cost.</strong> Keeps you from overpaying so you build instant equity on day one.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+          <p class="font-extrabold text-brand dark:text-emerald-400 text-sm">Day-1 Forced Equity</p>
+          <p class="text-slate-600 dark:text-slate-300 mt-1"><strong>ARV &minus; All-In Cost.</strong> The wealth created immediately by buying distressed and doing the rehab yourselves.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+          <p class="font-extrabold text-brand dark:text-emerald-400 text-sm">NOI (Net Operating Income)</p>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">Gross Rent minus operating expenses (property taxes, insurance, vacancy, maintenance reserves)—before any mortgage.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+          <p class="font-extrabold text-brand dark:text-emerald-400 text-sm">Cap Rate</p>
+          <p class="text-slate-600 dark:text-slate-300 mt-1"><strong>Annual NOI &divide; All-In Cost.</strong> Your yearly percentage return if bought with cash. 11%&ndash;13%+ is strong in Central Iowa.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+          <p class="font-extrabold text-brand dark:text-emerald-400 text-sm">BRRRR Strategy</p>
+          <p class="text-slate-600 dark:text-slate-300 mt-1"><strong>Buy, Rehab, Rent, Refinance, Repeat.</strong> Refinance at 75% of the new ARV after rehab to pull your cash back out for the next deal.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_KEY_DEALS = 'central_ia_deals_v2_dec20';
+    const STORAGE_KEY_THEME = 'central_ia_theme_v1';
+    const STORAGE_KEY_WALKTHROUGH = 'central_ia_walkthrough_v1';
+    const STORAGE_KEY_OUTREACH = 'central_ia_outreach_v1';
+
+    const WALKTHROUGH_ROOMS = [
+      { id: 'exterior', label: 'Exterior, Roof, Siding & Gutters' },
+      { id: 'foundation', label: 'Foundation, Basement & Drainage' },
+      { id: 'drywall', label: 'Drywall, Texture & Interior Paint' },
+      { id: 'flooring', label: 'Flooring (LVP, Subfloors, Carpet)' },
+      { id: 'kitchen', label: 'Kitchen Cabinets, Counters & Sink' },
+      { id: 'bath', label: 'Bathroom Fixtures, Tub & Tile' },
+      { id: 'mep', label: 'Electrical Panel, Plumbing & HVAC' },
+      { id: 'rental_code', label: 'City Rental Code & Pre-1978 Lead Prep' }
+    ];
+
+    let walkthroughData = {};
+    let outreachData = {};
+    let currentPitchDealId = null;
+
+    // County Assessor & Map Link Builders
+    function getAssessorInfo(city, address) {
+      const town = (city || '').toLowerCase();
+      const q = encodeURIComponent(`${address}, ${city}, IA`);
+      if (town.includes('toledo') || town.includes('tama')) {
+        return {
+          label: 'Tama Co. Assessor',
+          url: `https://beacon.schneidercorp.com/Application.aspx?AppID=354&LayerID=3741&PageTypeID=2&PageID=2411`,
+          mapUrl: `https://www.google.com/maps/search/?api=1&query=${q}`,
+          streetUrl: `https://www.google.com/maps/@?api=1&map_action=pano&query=${q}`
+        };
+      }
+      if (town.includes('grinnell') || town.includes('montezuma')) {
+        return {
+          label: 'Poweshiek Assessor',
+          url: `https://beacon.schneidercorp.com/Application.aspx?AppID=344&LayerID=3634&PageTypeID=2&PageID=2354`,
+          mapUrl: `https://www.google.com/maps/search/?api=1&query=${q}`,
+          streetUrl: `https://www.google.com/maps/@?api=1&map_action=pano&query=${q}`
+        };
+      }
+      return {
+        label: 'Marshall Co. Assessor',
+        url: `https://beacon.schneidercorp.com/Application.aspx?AppID=165&LayerID=2145&PageTypeID=2&PageID=1108`,
+        mapUrl: `https://www.google.com/maps/search/?api=1&query=${q}`,
+        streetUrl: `https://www.google.com/maps/@?api=1&map_action=pano&query=${q}`
+      };
+    }
+
+    function renderQuickLinksHTML(deal) {
+      const info = getAssessorInfo(deal.city, deal.address);
+      return `
+        <div class="flex items-center gap-1.5 flex-wrap pt-1">
+          <a href="${info.url}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-brand dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[11px] font-bold transition">
+            ${info.label} &nearr;
+          </a>
+          <a href="${info.mapUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold transition">
+            Maps &nearr;
+          </a>
+          <a href="${info.streetUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold transition">
+            Street View &nearr;
+          </a>
+        </div>
+      `;
+    }
+
+    // Exact 30 Central Iowa Properties Pre-Loaded (Updated Dec 20, 2026)
+    const DEFAULT_DEALS = [
+      { id: 'deal-1', address: '918 S 1st Ave', city: 'Marshalltown', status: 'Active (New)', mls: 'MLS #6345055', brokerage: 'New Horizons Realty', beds: '2bd/1ba', sqft: 982, year: 1900, dom: '1 day', listPrice: 54900, targetOffer: 42000, rehabCost: 18000, arv: 115000, rent: 950, opexPct: 38, notes: 'Just listed at $54.9k on 5,227 sq ft lot; check if package deal available with 910 S 1st Ave next door' },
+      { id: 'deal-2', address: '910 S 1st Ave', city: 'Marshalltown', status: 'Active (New)', mls: 'MLS #6345053', brokerage: 'New Horizons Realty', beds: '2bd/1ba', sqft: 732, year: 1920, dom: '1 day', listPrice: 54900, targetOffer: 42000, rehabCost: 16000, arv: 110000, rent: 925, opexPct: 38, notes: 'Just listed at $54.9k; main floor laundry; 3,485 sq ft lot; same listing brokerage as 918 S 1st Ave' },
+      { id: 'deal-3', address: '2212 Summit St', city: 'Marshalltown', status: 'Active', mls: 'MLS #6344162', brokerage: 'Realty One Group Impact / New Horizons Realty', beds: '2bd/1ba', sqft: 880, year: 1948, dom: '45+ days', listPrice: 65000, targetOffer: 48000, rehabCost: 18000, arv: 125000, rent: 975, opexPct: 38, notes: 'Active at $65k across portals (Realty One Group Impact / New Horizons Realty); 1.14-acre lot; newer furnace reduces mechanical risk' },
+      { id: 'deal-4', address: '205 S 3rd Ave', city: 'Marshalltown', status: 'Active', mls: 'MLS #721637', brokerage: 'eXp Realty, LLC', beds: '3bd/1ba', sqft: 1209, year: 1900, dom: '140+ days', listPrice: 65000, targetOffer: 48500, rehabCost: 26000, arv: 145000, rent: 1300, opexPct: 38, notes: '#1 Top Pick — Listed as S 3rd St on Zillow; 140+ DOM high motivation; 3-bed drives strong $1,300/mo rent' },
+      { id: 'deal-5', address: '210 N 7th Ave', city: 'Marshalltown', status: 'Active', mls: 'MLS #747214', brokerage: 'RE/MAX Precision', beds: '3bd/1ba', sqft: 840, year: 1920, dom: '54+ days', listPrice: 78000, targetOffer: 58000, rehabCost: 12000, arv: 135000, rent: 1225, opexPct: 38, notes: 'Compact 840 sq ft 3-bed; LVP flooring & white kitchen cabinets already updated; light cosmetic + code prep' },
+      { id: 'deal-6', address: '108 N 9th St', city: 'Marshalltown', status: 'Foreclosure Auction', mls: 'Xome Auction', brokerage: '2nd Chance Foreclosure', beds: '3bd/1ba', sqft: 1320, year: 1900, dom: 'Auction', listPrice: 37500, targetOffer: 35000, rehabCost: 35000, arv: 135000, rent: 1250, opexPct: 38, notes: 'Bank-owned foreclosure auction sold strictly as-is; budget $35k contingency for unknown mechanicals/plumbing' },
+      { id: 'deal-7', address: '311 W Nevada St', city: 'Marshalltown', status: 'Active (Stale)', mls: 'MLS Active', brokerage: 'New Horizons Realty', beds: '3bd/1ba', sqft: 1208, year: 1915, dom: '73+ days', listPrice: 94900, targetOffer: 62000, rehabCost: 20000, arv: 145000, rent: 1275, opexPct: 38, notes: 'Dated interior sitting 70+ days; only works with steep discount into low $60s' },
+      { id: 'deal-8', address: '807 May St', city: 'Marshalltown', status: 'Active (Stale)', mls: 'MLS Active', brokerage: 'Local MLS', beds: '3bd/3ba', sqft: 1149, year: 1920, dom: '125+ days', listPrice: 99900, targetOffer: 64000, rehabCost: 22000, arv: 155000, rent: 1350, opexPct: 38, notes: 'Rare 3-bath layout sitting 125+ days; test lowball offer around $64k' },
+      { id: 'deal-9', address: '1103 E Anson St', city: 'Marshalltown', status: 'Pending (Backup Target)', mls: 'MLS Pending', brokerage: 'Premier Real Estate', beds: '2bd/1ba', sqft: 900, year: 1915, dom: 'Pending', listPrice: 60000, targetOffer: 50000, rehabCost: 20000, arv: 120000, rent: 950, opexPct: 38, notes: 'Submit backup offer in case buyer inspection or financing fails' },
+      { id: 'deal-10', address: '403 N 4th Ave', city: 'Marshalltown', status: 'Pending (Backup Target)', mls: 'MLS Pending', brokerage: 'RealHome Services & Solutions', beds: '3bd/1ba', sqft: 1100, year: 1910, dom: 'Pending', listPrice: 70500, targetOffer: 55000, rehabCost: 24000, arv: 138000, rent: 1250, opexPct: 38, notes: 'Had $6k price drop before going pending; strong backup offer candidate' },
+      { id: 'deal-11', address: '403 N 12th Ave', city: 'Marshalltown', status: 'Pending (Backup Target)', mls: 'MLS Pending', brokerage: 'New Horizons Realty', beds: '2bd/1ba', sqft: 920, year: 1920, dom: 'Pending', listPrice: 85000, targetOffer: 60000, rehabCost: 16000, arv: 130000, rent: 975, opexPct: 38, notes: 'Recently went pending; monitor for fall-through' },
+      { id: 'deal-12', address: '205 E State St', city: 'Toledo', status: 'Active - Contingent', mls: 'MLS Active - Contingent', brokerage: 'Wedmore Realty LLC', beds: '3bd/2ba', sqft: 1299, year: 1910, dom: '109 days', listPrice: 59900, targetOffer: 46000, rehabCost: 22000, arv: 125000, rent: 1150, opexPct: 38, notes: 'Price dropped $8k to $59.9k; Active - Contingent (109 DOM on Zillow, Wedmore Realty LLC); treat as backup target.' },
+      { id: 'deal-13', address: '304 N Center St', city: 'Toledo', status: 'Active (Price Cut)', mls: 'MLS Active', brokerage: 'Wedmore Realty LLC', beds: '2bd/1ba', sqft: 720, year: 1920, dom: '45+ days', listPrice: 69000, targetOffer: 52000, rehabCost: 14000, arv: 110000, rent: 925, opexPct: 38, notes: 'Price dropped $6k; vinyl windows & newer fence; small 720 sq ft footprint keeps drywall/paint/flooring fast' },
+      { id: 'deal-14', address: '502 E South St', city: 'Toledo', status: 'Active', mls: 'MLS Active', brokerage: 'Van Metre Iowa Realty', beds: '3bd/1ba', sqft: 1524, year: 1915, dom: '60+ days', listPrice: 107500, targetOffer: 75000, rehabCost: 18000, arv: 145000, rent: 1250, opexPct: 38, notes: 'Verify parcel city: current search snippets show Rhodes, IA 52342 address. Larger 3-bed on 9,583 sq ft lot; test lowball offer in $70s.' },
+      { id: 'deal-15', address: '201 E Ross St', city: 'Toledo', status: 'Foreclosure', mls: 'Bank-Owned', brokerage: 'Sellers & Seekers Real Estate', beds: '2bd/1ba', sqft: 1356, year: 1915, dom: 'Foreclosure', listPrice: 115000, targetOffer: 75000, rehabCost: 20000, arv: 140000, rent: 1100, opexPct: 38, notes: 'Bank-owned foreclosure; watch for price drops or pitch discounted cash offer' },
+      { id: 'deal-16', address: '310 E 5th St', city: 'Tama', status: 'Active', mls: 'MLS Active', brokerage: 'Century 21 Signature Real Estate', beds: '4bd/1ba', sqft: 1195, year: 1910, dom: '60+ days', listPrice: 119900, targetOffer: 82000, rehabCost: 18000, arv: 150000, rent: 1300, opexPct: 38, notes: '4-bed on 0.49-acre lot; higher bed count boosts Tama rental demand if bought in low $80s' },
+      { id: 'deal-17', address: '710 Garfield St', city: 'Tama', status: 'Active', mls: 'MLS Active', brokerage: 'Appraisal & Real Estate Services', beds: '2bd/2ba', sqft: 840, year: 1920, dom: '50+ days', listPrice: 119000, targetOffer: 80000, rehabCost: 15000, arv: 140000, rent: 1050, opexPct: 38, notes: '2 bed / 2 bath; negotiate down into $75k-$80k range for rental yield' },
+      { id: 'deal-18', address: '608 S Broadway St', city: 'Toledo', status: 'Pending (Backup Target)', mls: 'MLS Pending', brokerage: 'RE/MAX Concepts', beds: '4bd/2ba', sqft: 1733, year: 1915, dom: 'Pending', listPrice: 65000, targetOffer: 55000, rehabCost: 26000, arv: 145000, rent: 1350, opexPct: 38, notes: '4 bed / 2 bath at $65k pending; submit backup offer in case inspection/financing falls through' },
+      { id: 'deal-19', address: '624 Pearl St', city: 'Grinnell', status: 'Active (Price Cut)', mls: 'MLS #6343699', brokerage: 'Grinnell Realty LLC', beds: '4bd/1ba', sqft: 1128, year: 1910, dom: '54 days', listPrice: 79000, targetOffer: 62000, rehabCost: 22000, arv: 150000, rent: 1350, opexPct: 38, notes: 'Just cut $19k (from $98k to $79k on 11/30); enclosed porch, alley access, 4 beds drives strong Grinnell rent' },
+      { id: 'deal-20', address: '408 6th Ave', city: 'Grinnell', status: 'Active (Cash Terms)', mls: 'MLS #752695', brokerage: 'Iowa Realty Beaverdale', beds: '3bd/1ba', sqft: 1362, year: 1905, dom: '28+ days (relisted)', listPrice: 89900, targetOffer: 68000, rehabCost: 22000, arv: 155000, rent: 1350, opexPct: 38, notes: 'Cash-only listing terms (great for investor discount); relisted down from $109k; tax assessed at $138.4k' },
+      { id: 'deal-21', address: '411 Spring St', city: 'Grinnell', status: 'Active (Back on Market)', mls: 'MLS #6339443', brokerage: 'Century 21 Signature Real Estate', beds: '2bd/1ba', sqft: 864, year: 1915, dom: '154 days', listPrice: 125000, targetOffer: 88000, rehabCost: 16000, arv: 155000, rent: 1150, opexPct: 38, notes: 'Fell out of pending in Nov & sitting 154+ DOM; motivated seller after multiple price cuts from $139.9k' },
+      { id: 'deal-22', address: '1604 5th Ave', city: 'Grinnell', status: 'Active (Multi-Family)', mls: 'MLS Active', brokerage: 'AE Realty, Inc.', beds: '6bd/3.5ba', sqft: 2435, year: 1910, dom: '60+ days', listPrice: 129500, targetOffer: 105000, rehabCost: 28000, arv: 220000, rent: 2775, opexPct: 40, notes: '3-unit triplex (2bd $1,000 + 3bd $950 + 1bd $825 = $2,775/mo prior rent); vacant & ready for value-add rehab' },
+      { id: 'deal-23', address: '929-931 Spring St', city: 'Grinnell', status: 'Active (Multi-Family)', mls: 'MLS Active', brokerage: 'RE/MAX Partners Realty', beds: '5bd/2.25ba', sqft: 1541, year: 1905, dom: '45+ days', listPrice: 129900, targetOffer: 105000, rehabCost: 20000, arv: 195000, rent: 1950, opexPct: 40, notes: 'Duplex 2 blocks from downtown & hospital; newer roof & siding; interior cosmetic turn unlocks ~$1,950/mo' },
+      { id: 'deal-24', address: '903 East St', city: 'Grinnell', status: 'Active (Multi-Family)', mls: 'MLS Active', brokerage: 'Ramsey Weeks Real Estate', beds: '5bd/2ba', sqft: 2226, year: 1900, dom: '60+ days', listPrice: 130000, targetOffer: 108000, rehabCost: 24000, arv: 205000, rent: 2100, opexPct: 40, notes: 'Price updated to $130k (down from $135k). Multi-family 5-bed/2-bath (2,226 sq ft); strong cash-flow play if bought near $108k' },
+      // 6 NEW Dec 20, 2026 Additions
+      { id: 'deal-25', address: '707 Summit St', city: 'Marshalltown', status: 'Active (Comp)', mls: 'MLS Active', brokerage: 'Legacy Real Estate', beds: '3bd/2ba', sqft: 920, year: 1925, dom: 'New', listPrice: 149900, targetOffer: 115000, rehabCost: 12000, arv: 160000, rent: 1300, opexPct: 38, isNew: true, notes: 'NEW lead — outside $70k fixer tier; useful as Marshalltown ARV comp.' },
+      { id: 'deal-26', address: '1504 S 1st St', city: 'Marshalltown', status: 'Active (Comp)', mls: 'MLS Active', brokerage: 'RE/MAX Precision', beds: '3bd/2ba', sqft: 1128, year: 1950, dom: 'New', listPrice: 169000, targetOffer: 135000, rehabCost: 10000, arv: 175000, rent: 1350, opexPct: 38, isNew: true, notes: 'NEW lead — higher-end Marshalltown 3bd/2ba comp.' },
+      { id: 'deal-27', address: '1318 West St', city: 'Grinnell', status: 'Active (New)', mls: 'MLS Active', brokerage: 'Grinnell Realty LLC', beds: '3bd/2ba', sqft: 1375, year: 1915, dom: 'New', listPrice: 95000, targetOffer: 74000, rehabCost: 20000, arv: 155000, rent: 1350, opexPct: 38, isNew: true, notes: 'NEW Grinnell fixer lead — 3bd/2ba at $95k list.' },
+      { id: 'deal-28', address: '935 Spring St', city: 'Grinnell', status: 'Auction', mls: 'Auction', brokerage: 'Auction', beds: '3bd/1ba', sqft: 1244, year: 1910, dom: 'Auction', listPrice: 0, targetOffer: 52000, rehabCost: 28000, arv: 140000, rent: 1250, opexPct: 38, isNew: true, notes: 'NEW Grinnell auction listing; verify auction terms & interior access before bidding.' },
+      { id: 'deal-29', address: '532 Harrison Ave', city: 'Grinnell', status: 'Auction', mls: 'Auction', brokerage: 'Auction', beds: '2bd/1ba', sqft: 1263, year: 1920, dom: 'Auction', listPrice: 132900, targetOffer: 55000, rehabCost: 24000, arv: 135000, rent: 1050, opexPct: 38, isNew: true, notes: 'NEW Grinnell auction listing (est. value $132.9k); verify terms & condition.' },
+      { id: 'deal-30', address: '120 Bramble Dr', city: 'Montezuma', status: 'Active (New)', mls: 'MLS Active', brokerage: 'Local MLS', beds: '2bd/1ba', sqft: 792, year: 1965, dom: 'New', listPrice: 99000, targetOffer: 75000, rehabCost: 12000, arv: 125000, rent: 975, opexPct: 38, isNew: true, notes: 'NEW lead near Grinnell / Lake Ponderosa; tenant-occupied cosmetic fixer-upper.' }
+    ];
+
+    // 8 Trade Line Items for Rehab Estimator (Proportional splits when loading a deal)
+    const REHAB_TRADE_TEMPLATES = [
+      { id: 'drywall', name: 'Drywall Hanging, Finishing & Texture', matRatio: 0.10, labRatio: 0.08 },
+      { id: 'paint', name: 'Interior Paint & Pre-1978 Lead-Safe Prep', matRatio: 0.06, labRatio: 0.07 },
+      { id: 'flooring', name: 'Flooring (LVP Plank & Bedroom Carpet)', matRatio: 0.11, labRatio: 0.05 },
+      { id: 'kitchen', name: 'Kitchen Cabinets, Counters & Sink Refresh', matRatio: 0.12, labRatio: 0.04 },
+      { id: 'bath', name: 'Bathroom Vanity, Tub Surround & Fixtures', matRatio: 0.08, labRatio: 0.04 },
+      { id: 'mep', name: 'Plumbing, Electrical & HVAC Tune-Up', matRatio: 0.05, labRatio: 0.06 },
+      { id: 'exterior', name: 'Exterior Siding, Roof & Window Repairs', matRatio: 0.05, labRatio: 0.03 },
+      { id: 'rental_prep', name: 'City Rental Code Items & Contingency', matRatio: 0.03, labRatio: 0.03 }
+    ];
+
+    let deals = [];
+    let selectedCity = 'All';
+    let activeCalcDealId = 'deal-4';
+
+    // Formatting Helpers
+    const fmtCurrency = (val) => '$' + Math.round(val).toLocaleString('en-US');
+    const fmtPct = (val) => val.toFixed(1) + '%';
+
+    // Toast Notification
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'error' ? 'bg-red-600' : 'bg-brand';
+      toast.className = `${bgClass} text-white px-4 py-3 rounded-xl shadow-lg text-xs font-bold flex items-center justify-between gap-3 pointer-events-auto transition-all duration-300`;
+      toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="text-white/80 hover:text-white">&times;</button>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        if (toast.parentElement) toast.remove();
+      }, 3500);
+    }
+
+    // Core Underwriting Math
+    function computeMetrics(deal) {
+      const allIn = Number(deal.targetOffer) + Number(deal.rehabCost);
+      const mao70 = (Number(deal.arv) * 0.70) - Number(deal.rehabCost);
+      const forcedEquity = Number(deal.arv) - allIn;
+      const rentRatio = allIn > 0 ? (Number(deal.rent) / allIn) * 100 : 0;
+      const monthlyNoi = Number(deal.rent) * (1 - (Number(deal.opexPct) / 100));
+      const annualNoi = monthlyNoi * 12;
+      const capRate = allIn > 0 ? (annualNoi / allIn) * 100 : 0;
+      const passes70 = Number(deal.targetOffer) <= mao70;
+      return { allIn, mao70, forcedEquity, rentRatio, monthlyNoi, annualNoi, capRate, passes70 };
+    }
+
+    // Storage Persistence
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_DEALS);
+        if (saved) {
+          deals = JSON.parse(saved);
+        } else {
+          deals = JSON.parse(JSON.stringify(DEFAULT_DEALS));
+          saveState();
+        }
+      } catch (e) {
+        deals = JSON.parse(JSON.stringify(DEFAULT_DEALS));
+      }
+
+      const savedTheme = localStorage.getItem(STORAGE_KEY_THEME);
+      if (savedTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+        document.getElementById('theme-icon-sun').classList.remove('hidden');
+        document.getElementById('theme-icon-moon').classList.add('hidden');
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_DEALS, JSON.stringify(deals));
+      } catch (e) {
+        showToast('Unable to save to browser storage.', 'error');
+      }
+      updateBadges();
+    }
+
+    function loadExtraState() {
+      try {
+        const w = localStorage.getItem(STORAGE_KEY_WALKTHROUGH);
+        if (w) walkthroughData = JSON.parse(w);
+      } catch (e) { walkthroughData = {}; }
+
+      try {
+        const o = localStorage.getItem(STORAGE_KEY_OUTREACH);
+        if (o) outreachData = JSON.parse(o);
+      } catch (e) { outreachData = {}; }
+    }
+
+    function saveWalkthroughState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_WALKTHROUGH, JSON.stringify(walkthroughData));
+      } catch (e) {
+        showToast('Storage full—try removing a large photo note.', 'error');
+      }
+      updateWalkthroughSummary();
+    }
+
+    function saveOutreachState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_OUTREACH, JSON.stringify(outreachData));
+      } catch (e) {
+        showToast('Unable to save outreach log.', 'error');
+      }
+      renderOutreachTracker();
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      localStorage.setItem(STORAGE_KEY_THEME, isDark ? 'dark' : 'light');
+      document.getElementById('theme-icon-sun').classList.toggle('hidden', !isDark);
+      document.getElementById('theme-icon-moon').classList.toggle('hidden', isDark);
+    }
+
+    function updateBadges() {
+      document.getElementById('nav-deal-count').textContent = deals.length;
+      const leadsCount = deals.filter(d => d.status && d.status.toLowerCase().includes('field lead')).length;
+      document.getElementById('nav-lead-count').textContent = leadsCount;
+      document.getElementById('field-leads-badge').textContent = `${leadsCount} Logged`;
+    }
+
+    // Tab Switching
+    function switchTab(tabName) {
+      ['pipeline', 'calculator', 'driving'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          btn.classList.add('border-accent', 'text-white', 'font-bold');
+          btn.classList.remove('border-transparent', 'text-emerald-100/80', 'font-semibold');
+        } else {
+          btn.classList.remove('border-accent', 'text-white', 'font-bold');
+          btn.classList.add('border-transparent', 'text-emerald-100/80', 'font-semibold');
+        }
+      });
+    }
+
+    // City Filter
+    function setCityFilter(city) {
+      selectedCity = city;
+      document.querySelectorAll('.city-pill').forEach(btn => {
+        if (btn.dataset.city === city) {
+          btn.className = 'city-pill px-3.5 py-2 rounded-xl text-xs font-bold bg-brand text-white shadow-sm transition';
+        } else {
+          btn.className = 'city-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition';
+        }
+      });
+      renderPipeline();
+    }
+
+    // Render Pipeline Cards & KPIs
+    function renderPipeline() {
+      const search = document.getElementById('pipeline-search').value.toLowerCase().trim();
+      const statusFilter = document.getElementById('pipeline-status-filter').value;
+      const sortBy = document.getElementById('pipeline-sort').value;
+
+      let filtered = deals.filter(d => {
+        if (selectedCity !== 'All' && d.city !== selectedCity) return false;
+        if (statusFilter !== 'All') {
+          const st = (d.status || '').toLowerCase();
+          if (statusFilter === 'Active' && !st.includes('active')) return false;
+          if (statusFilter === 'Contingent' && !st.includes('contingent')) return false;
+          if (statusFilter === 'Foreclosure' && !st.includes('foreclosure') && !st.includes('auction')) return false;
+          if (statusFilter === 'Auction' && !st.includes('auction')) return false;
+          if (statusFilter === 'Pending' && !st.includes('pending')) return false;
+          if (statusFilter === 'New' && !d.isNew && !st.includes('new')) return false;
+          if (statusFilter === 'Multi-Family' && !st.includes('multi-family')) return false;
+          if (statusFilter === 'Field Lead' && !st.includes('field lead')) return false;
+        }
+        if (search) {
+          const hay = `${d.address} ${d.city} ${d.mls} ${d.brokerage} ${d.notes} ${d.beds}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      // Sorting
+      filtered.sort((a, b) => {
+        const ma = computeMetrics(a);
+        const mb = computeMetrics(b);
+        if (sortBy === 'cap-desc') return mb.capRate - ma.capRate;
+        if (sortBy === 'equity-desc') return mb.forcedEquity - ma.forcedEquity;
+        if (sortBy === 'allin-asc') return ma.allIn - mb.allIn;
+        if (sortBy === 'list-asc') return a.listPrice - b.listPrice;
+        if (sortBy === 'rent-desc') return b.rent - a.rent;
+        return 0;
+      });
+
+      // Update KPI Cards
+      document.getElementById('kpi-total-deals').textContent = filtered.length;
+      document.getElementById('kpi-city-breakdown').textContent = selectedCity === 'All' ? 'Across Marshalltown, Toledo, Tama, Grinnell & Montezuma' : `Filtered to ${selectedCity}`;
+
+      if (filtered.length > 0) {
+        let sumAllIn = 0, sumEquity = 0, sumCap = 0;
+        filtered.forEach(d => {
+          const m = computeMetrics(d);
+          sumAllIn += m.allIn;
+          sumEquity += m.forcedEquity;
+          sumCap += m.capRate;
+        });
+        document.getElementById('kpi-avg-allin').textContent = fmtCurrency(sumAllIn / filtered.length);
+        document.getElementById('kpi-avg-equity').textContent = fmtCurrency(sumEquity / filtered.length);
+        document.getElementById('kpi-avg-cap').textContent = fmtPct(sumCap / filtered.length);
+      } else {
+        document.getElementById('kpi-avg-allin').textContent = '$0';
+        document.getElementById('kpi-avg-equity').textContent = '$0';
+        document.getElementById('kpi-avg-cap').textContent = '0.0%';
+      }
+
+      const grid = document.getElementById('pipeline-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl p-10 text-center border border-slate-200 dark:border-slate-800">
+          <p class="text-base font-bold text-slate-700 dark:text-slate-300">No properties match your current filters.</p>
+          <button onclick="setCityFilter('All'); document.getElementById('pipeline-search').value=''; document.getElementById('pipeline-status-filter').value='All'; renderPipeline();" class="mt-3 px-4 py-2 rounded-xl bg-brand text-white text-xs font-bold">Clear All Filters</button>
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(d => {
+        const m = computeMetrics(d);
+        const isTopPick = d.id === 'deal-4';
+
+        // Status Pill Styling
+        let statusColor = 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300';
+        if (d.status.toLowerCase().includes('contingent') || d.status.toLowerCase().includes('pending')) {
+          statusColor = 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300';
+        } else if (d.status.toLowerCase().includes('foreclosure') || d.status.toLowerCase().includes('auction')) {
+          statusColor = 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300';
+        } else if (d.status.toLowerCase().includes('field lead')) {
+          statusColor = 'bg-orange-100 text-orange-800 dark:bg-orange-900/50 dark:text-orange-300';
+        }
+        const listPriceDisplay = d.listPrice === 0 ? 'Auction' : fmtCurrency(d.listPrice);
+        const newBadge = d.isNew ? '<span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-brand text-white">NEW</span>' : '';
+        const ruleBadge = m.passes70
+          ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">70% Rule OK</span>`
+          : `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800">Above 70% MAO</span>`;
+
+        return `
+          <article class="bg-white dark:bg-slate-900 rounded-2xl p-5 border ${isTopPick ? 'border-accent ring-2 ring-accent/20' : 'border-slate-200 dark:border-slate-800'} shadow-sm flex flex-col justify-between gap-4 hover:shadow-md transition">
+            <div class="space-y-3">
+              <!-- Card Top Header -->
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">${d.city}</span>
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${statusColor}">${d.status}</span>
+                    ${newBadge}
+                    ${isTopPick ? '<span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-accent text-white">#1 Top Pick</span>' : ''}
+                  </div>
+                  <h3 class="text-base font-extrabold text-slate-900 dark:text-white mt-1.5">${d.address}</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">${d.beds} &bull; ${Number(d.sqft).toLocaleString()} sq ft &bull; Built ${d.year} &bull; DOM: ${d.dom}</p>
+                </div>
+                <div class="text-right shrink-0">
+                  <p class="text-[11px] font-semibold text-slate-400 uppercase">List Price</p>
+                  <p class="text-base font-extrabold text-slate-900 dark:text-white">${listPriceDisplay}</p>
+                  <p class="text-[11px] text-slate-400">${d.mls}</p>
+                </div>
+              </div>
+
+              <!-- Key Numbers Strip -->
+              <div class="grid grid-cols-3 gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800 text-center">
+                <div>
+                  <p class="text-[10px] font-bold uppercase text-slate-400">Target Offer</p>
+                  <p class="text-sm font-extrabold text-slate-900 dark:text-white">${fmtCurrency(d.targetOffer)}</p>
+                </div>
+                <div>
+                  <p class="text-[10px] font-bold uppercase text-slate-400">Est. Rehab</p>
+                  <p class="text-sm font-extrabold text-accent">${fmtCurrency(d.rehabCost)}</p>
+                </div>
+                <div>
+                  <p class="text-[10px] font-bold uppercase text-slate-400">All-In Cost</p>
+                  <p class="text-sm font-extrabold text-slate-900 dark:text-white">${fmtCurrency(m.allIn)}</p>
+                </div>
+              </div>
+
+              <!-- Performance Metrics Grid -->
+              <div class="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs pt-1">
+                <div class="flex justify-between">
+                  <span class="text-slate-500 dark:text-slate-400">Est. ARV:</span>
+                  <span class="font-bold text-slate-800 dark:text-slate-200">${fmtCurrency(d.arv)}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-500 dark:text-slate-400">Day-1 Equity:</span>
+                  <span class="font-extrabold text-brand dark:text-emerald-400">${fmtCurrency(m.forcedEquity)}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-500 dark:text-slate-400">70% Max Offer:</span>
+                  <span class="font-bold text-slate-800 dark:text-slate-200">${fmtCurrency(m.mao70)}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-500 dark:text-slate-400">Est. Rent:</span>
+                  <span class="font-bold text-slate-800 dark:text-slate-200">${fmtCurrency(d.rent)}/mo</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-500 dark:text-slate-400">Monthly NOI:</span>
+                  <span class="font-bold text-slate-800 dark:text-slate-200">${fmtCurrency(m.monthlyNoi)}/mo</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-500 dark:text-slate-400">Cap Rate / Rent%:</span>
+                  <span class="font-extrabold text-brand dark:text-emerald-400">${fmtPct(m.capRate)} <span class="text-[11px] font-normal text-slate-400">(${m.rentRatio.toFixed(2)}%)</span></span>
+                </div>
+              </div>
+
+              <!-- Notes & Rule Badge -->
+              <div class="space-y-2 pt-1">
+                <div class="flex items-center justify-between gap-2">
+                  ${ruleBadge}
+                  <span class="text-[11px] text-slate-400 truncate">${d.brokerage}</span>
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-xl leading-relaxed">${d.notes}</p>
+                ${renderQuickLinksHTML(d)}
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button onclick="loadDealIntoCalculator('${d.id}')" class="flex-1 py-2 px-3 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-bold transition text-center">
+                Underwrite
+              </button>
+              <button onclick="openPitchModal('${d.id}')" class="py-2 px-3 rounded-xl bg-accent hover:bg-accent-dark text-white text-xs font-bold transition" title="Partner Deal Pitch">
+                Pitch
+              </button>
+              <button onclick="openDealModal('${d.id}')" class="py-2 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition" title="Edit Property">
+                Edit
+              </button>
+              <button onclick="deleteDeal('${d.id}')" class="py-2 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 hover:text-rose-700 dark:hover:bg-rose-950 dark:hover:text-rose-400 text-slate-500 text-xs font-bold transition" title="Delete Property">
+                &times;
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =====================================================================
+    // CALCULATOR & BRRRR SIMULATOR LOGIC
+    // =====================================================================
+    function populateCalcDropdown() {
+      const sel = document.getElementById('calc-deal-select');
+      sel.innerHTML = deals.map(d =>
+        `<option value="${d.id}">${d.address} (${d.city}) — List ${fmtCurrency(d.listPrice)} | ${d.beds}</option>`
+      ).join('') + `<option value="custom">-- Custom Property Underwriting --</option>`;
+
+      if (deals.some(d => d.id === activeCalcDealId)) {
+        sel.value = activeCalcDealId;
+      } else if (deals.length > 0) {
+        activeCalcDealId = deals[0].id;
+        sel.value = activeCalcDealId;
+      }
+    }
+
+    function buildRehabLinesUI(totalRehabBudget) {
+      const tbody = document.getElementById('rehab-lines-tbody');
+      let allocated = 0;
+      const rows = REHAB_TRADE_TEMPLATES.map((item, idx) => {
+        let mat = Math.round((totalRehabBudget * item.matRatio) / 100) * 100;
+        let lab = Math.round((totalRehabBudget * item.labRatio) / 100) * 100;
+        if (idx === REHAB_TRADE_TEMPLATES.length - 1) {
+          const remainder = Math.max(0, totalRehabBudget - allocated - mat - lab);
+          mat += remainder;
+        }
+        allocated += mat + lab;
+
+        return `
+          <tr>
+            <td class="py-2 pr-2 font-semibold text-xs sm:text-sm text-slate-800 dark:text-slate-200">${item.name}</td>
+            <td class="py-1.5 px-1.5">
+              <input type="number" data-rehab-mat="${item.id}" value="${mat}" step="100" oninput="recalculateAll()" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-bold text-right" />
+            </td>
+            <td class="py-1.5 px-1.5">
+              <input type="number" data-rehab-lab="${item.id}" value="${lab}" step="100" oninput="recalculateAll()" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-bold text-right" />
+            </td>
+            <td id="rehab-line-total-${item.id}" class="py-2 pl-2 text-right font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white">${fmtCurrency(mat + lab)}</td>
+          </tr>
+        `;
+      });
+      tbody.innerHTML = rows.join('');
+    }
+
+    function loadDealIntoCalculator(dealId) {
+      activeCalcDealId = dealId;
+      const sel = document.getElementById('calc-deal-select');
+      sel.value = dealId;
+      handleCalcSelectChange();
+      switchTab('calculator');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleCalcSelectChange() {
+      const val = document.getElementById('calc-deal-select').value;
+      activeCalcDealId = val;
+      if (val === 'custom') {
+        document.getElementById('calc-property-badge').textContent = 'Custom Property';
+        document.getElementById('calc-offer').value = 50000;
+        document.getElementById('calc-closing').value = 2500;
+        document.getElementById('calc-arv').value = 135000;
+        document.getElementById('calc-rent').value = 1200;
+        document.getElementById('calc-opex').value = 38;
+        buildRehabLinesUI(20000);
+        recalculateAll();
+        return;
+      }
+
+      const deal = deals.find(d => d.id === val);
+      if (!deal) return;
+
+      document.getElementById('calc-property-badge').textContent = `${deal.city} • ${deal.beds} • ${deal.sqft} sq ft`;
+      document.getElementById('calc-offer').value = deal.targetOffer;
+      document.getElementById('calc-closing').value = 2500;
+      document.getElementById('calc-arv').value = deal.arv;
+      document.getElementById('calc-rent').value = deal.rent;
+      document.getElementById('calc-opex').value = deal.opexPct || 38;
+      buildRehabLinesUI(deal.rehabCost);
+      renderWalkthroughChecklist(deal);
+      document.getElementById('calc-quick-links').innerHTML = renderQuickLinksHTML(deal);
+      recalculateAll();
+    }
+
+    // =====================================================================
+    // ROOM-BY-ROOM WALKTHROUGH CHECKLIST & PHOTO NOTES
+    // =====================================================================
+    function getDealWalkthrough(dealId) {
+      if (!walkthroughData[dealId]) {
+        walkthroughData[dealId] = {};
+        WALKTHROUGH_ROOMS.forEach(r => {
+          walkthroughData[dealId][r.id] = { status: 'rehab', note: '', photo: '' };
+        });
+      }
+      return walkthroughData[dealId];
+    }
+
+    function renderWalkthroughChecklist(deal) {
+      const container = document.getElementById('walkthrough-rooms-container');
+      const subtitle = document.getElementById('walkthrough-deal-subtitle');
+      if (!deal) {
+        subtitle.textContent = 'Custom Property Walkthrough';
+        return;
+      }
+      subtitle.textContent = `${deal.address} (${deal.city}) — Tap Pass, Rehab, or Red Flag & add photo notes`;
+      const roomMap = getDealWalkthrough(deal.id);
+
+      container.innerHTML = WALKTHROUGH_ROOMS.map(room => {
+        const entry = roomMap[room.id] || { status: 'rehab', note: '', photo: '' };
+        const pCls = entry.status === 'pass' ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+        const rCls = entry.status === 'rehab' ? 'bg-amber-500 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+        const fCls = entry.status === 'flag' ? 'bg-rose-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">${room.label}</span>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="setWalkthroughStatus('${deal.id}', '${room.id}', 'pass')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${pCls}">Pass</button>
+                <button type="button" onclick="setWalkthroughStatus('${deal.id}', '${room.id}', 'rehab')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${rCls}">Rehab</button>
+                <button type="button" onclick="setWalkthroughStatus('${deal.id}', '${room.id}', 'flag')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${fCls}">Red Flag</button>
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="text" value="${(entry.note || '').replace(/"/g, '&quot;')}" oninput="setWalkthroughNote('${deal.id}', '${room.id}', this.value)" placeholder="Notes (e.g. tape/texture needed, 100A panel, egress window)..." class="flex-1 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
+              <label class="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-brand text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer shrink-0 text-center transition">
+                <span>${entry.photo ? 'Replace Photo' : '+ Photo'}</span>
+                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleWalkthroughPhoto('${deal.id}', '${room.id}', event)" />
+              </label>
+              ${entry.photo ? `<button type="button" onclick="clearWalkthroughPhoto('${deal.id}', '${room.id}')" class="px-2.5 py-2 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">Remove</button>` : ''}
+            </div>
+
+            ${entry.photo ? `
+              <div class="pt-1">
+                <img src="${entry.photo}" alt="${room.label} photo" class="w-full max-h-44 object-cover rounded-xl border border-slate-200 dark:border-slate-700" />
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      updateWalkthroughSummary();
+    }
+
+    function setWalkthroughStatus(dealId, roomId, status) {
+      const roomMap = getDealWalkthrough(dealId);
+      roomMap[roomId].status = status;
+      saveWalkthroughState();
+      const deal = deals.find(d => d.id === dealId);
+      if (deal) renderWalkthroughChecklist(deal);
+    }
+
+    function setWalkthroughNote(dealId, roomId, note) {
+      const roomMap = getDealWalkthrough(dealId);
+      roomMap[roomId].note = note;
+      saveWalkthroughState();
+    }
+
+    function handleWalkthroughPhoto(dealId, roomId, event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxW = 720;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+          const roomMap = getDealWalkthrough(dealId);
+          roomMap[roomId].photo = dataUrl;
+          saveWalkthroughState();
+          const deal = deals.find(d => d.id === dealId);
+          if (deal) renderWalkthroughChecklist(deal);
+          showToast('Walkthrough photo attached!');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function clearWalkthroughPhoto(dealId, roomId) {
+      const roomMap = getDealWalkthrough(dealId);
+      roomMap[roomId].photo = '';
+      saveWalkthroughState();
+      const deal = deals.find(d => d.id === dealId);
+      if (deal) renderWalkthroughChecklist(deal);
+    }
+
+    function updateWalkthroughSummary() {
+      const badge = document.getElementById('walkthrough-summary-badge');
+      if (!badge) return;
+      const roomMap = walkthroughData[activeCalcDealId];
+      if (!roomMap) {
+        badge.textContent = '0 Red Flags';
+        return;
+      }
+      const flags = Object.values(roomMap).filter(x => x.status === 'flag').length;
+      const rehabs = Object.values(roomMap).filter(x => x.status === 'rehab').length;
+      badge.textContent = `${flags} Red Flags • ${rehabs} Rehab`;
+      badge.className = flags > 0
+        ? 'px-3 py-1 rounded-full bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300 text-xs font-extrabold'
+        : 'px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold';
+    }
+
+    // =====================================================================
+    // PARTNER DEAL PITCH GENERATOR
+    // =====================================================================
+    function openPitchModal(dealId) {
+      const deal = deals.find(d => d.id === dealId) || deals[0];
+      if (!deal) return;
+      currentPitchDealId = deal.id;
+      const m = computeMetrics(deal);
+      const roomMap = walkthroughData[deal.id] || {};
+      const flaggedRooms = WALKTHROUGH_ROOMS.filter(r => roomMap[r.id]?.status === 'flag').map(r => r.label);
+
+      const pitchText = [
+        `DEAL PITCH — ${deal.address.toUpperCase()} (${deal.city}, IA)`,
+        `Status: ${deal.status} | ${deal.mls} | ${deal.beds} | ${Number(deal.sqft).toLocaleString()} sq ft | Built ${deal.year} | DOM: ${deal.dom}`,
+        ``,
+        `THE NUMBERS:`,
+        `• List Price: ${fmtCurrency(deal.listPrice)}  -->  Target Offer: ${fmtCurrency(deal.targetOffer)}`,
+        `• Est. Rehab (Junior's Pro Finish): ${fmtCurrency(deal.rehabCost)}`,
+        `• All-In Cost: ${fmtCurrency(m.allIn)}  |  70% Rule Max Offer: ${fmtCurrency(m.mao70)}`,
+        `• Est. ARV: ${fmtCurrency(deal.arv)}  -->  Day-1 Forced Equity: ${fmtCurrency(m.forcedEquity)}`,
+        `• Est. Rent: ${fmtCurrency(deal.rent)}/mo  |  Monthly NOI (${deal.opexPct}% OpEx): ${fmtCurrency(m.monthlyNoi)}/mo  |  Cap Rate: ${fmtPct(m.capRate)}`,
+        ``,
+        `WHY IT WORKS / NOTES:`,
+        `${deal.notes}`,
+        flaggedRooms.length ? `Walkthrough Red Flags: ${flaggedRooms.join(', ')}` : ``
+      ].filter(Boolean).join('\n');
+
+      document.getElementById('pitch-modal-title').textContent = `Partner Pitch: ${deal.address}`;
+      document.getElementById('pitch-text-output').textContent = pitchText;
+      document.getElementById('pitch-modal').classList.remove('hidden');
+    }
+
+    function closePitchModal() {
+      document.getElementById('pitch-modal').classList.add('hidden');
+    }
+
+    function copyPitchText() {
+      const text = document.getElementById('pitch-text-output').textContent;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Copied partner deal pitch to clipboard!');
+    }
+
+    function printPitchSummary() {
+      const content = document.getElementById('pitch-printable-card').innerHTML;
+      const win = window.open('', '_blank', 'width=720,height=640');
+      if (!win) {
+        showToast('Pop-up blocked—use Copy Text Pitch instead.', 'error');
+        return;
+      }
+      win.document.write(`<html><head><title>Partner Deal Pitch</title><style>body{font-family:Inter,system-ui,sans-serif;padding:28px;color:#0f172a;}pre{white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.55;}</style></head><body><pre>${content.replace(/<[^>]+>/g, '')}</pre></body></html>`);
+      win.document.close();
+      win.print();
+    }
+
+    // =====================================================================
+    // SELLER OUTREACH & FOLLOW-UP TRACKER
+    // =====================================================================
+    function copyOutreachScript(type) {
+      const sms = "Hi [Owner], I'm Felipe with Junior's Pro Finish locally in Central Iowa. We fix up older properties and rent them out—are you open to a quick cash or hassle-free offer on [Address] as-is?";
+      const letter = "Hello [Owner],\n\nI'm Felipe Montes Jr. with Junior's Pro Finish right here in Central Iowa. We renovate older homes and hold them as long-term rentals. If [Address] is sitting vacant, needing repairs, or becoming a headache to manage, I'd love to give you a straightforward, no-pressure cash or quick-close offer.\n\nCall or text anytime: [Your Number]";
+      const text = type === 'sms' ? sms : letter;
+      document.getElementById('outreach-script-preview').textContent = `"${text}"`;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(`Copied ${type.toUpperCase()} seller script!`);
+    }
+
+    function renderOutreachTracker() {
+      const listEl = document.getElementById('outreach-tracker-list');
+      const dueBadge = document.getElementById('outreach-due-badge');
+      if (!listEl) return;
+
+      const targets = deals.filter(d =>
+        (d.status && d.status.toLowerCase().includes('field lead')) ||
+        (d.status && d.status.toLowerCase().includes('foreclosure'))
+      );
+
+      if (targets.length === 0) {
+        dueBadge.textContent = '0 Due';
+        listEl.innerHTML = `<p class="text-xs text-slate-500 dark:text-slate-400">Log a Driving-for-Dollars lead above to track seller outreach & follow-ups here.</p>`;
+        return;
+      }
+
+      const todayISO = new Date().toISOString().slice(0, 10);
+      let dueCount = 0;
+
+      listEl.innerHTML = targets.map(d => {
+        const rec = outreachData[d.id] || { stage: 'Not Contacted', followUpDate: todayISO, contactNote: '' };
+        const isDue = rec.followUpDate && rec.followUpDate <= todayISO && rec.stage !== 'Offer Made';
+        if (isDue) dueCount++;
+
+        return `
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border ${isDue ? 'border-amber-400 dark:border-amber-600' : 'border-slate-200 dark:border-slate-700'} space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-slate-900 dark:text-white">${d.address} <span class="font-semibold text-slate-500">(${d.city})</span></span>
+              ${isDue ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800">Follow-Up Due</span>' : ''}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select onchange="updateOutreach('${d.id}', 'stage', this.value)" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                <option value="Not Contacted" ${rec.stage === 'Not Contacted' ? 'selected' : ''}>Not Contacted</option>
+                <option value="Letter Sent" ${rec.stage === 'Letter Sent' ? 'selected' : ''}>Letter Sent</option>
+                <option value="Text / Call Made" ${rec.stage === 'Text / Call Made' ? 'selected' : ''}>Text / Call Made</option>
+                <option value="Follow-Up Due" ${rec.stage === 'Follow-Up Due' ? 'selected' : ''}>Follow-Up Due</option>
+                <option value="Offer Made" ${rec.stage === 'Offer Made' ? 'selected' : ''}>Offer Made</option>
+              </select>
+              <input type="date" value="${rec.followUpDate || todayISO}" onchange="updateOutreach('${d.id}', 'followUpDate', this.value)" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
+            </div>
+            <input type="text" value="${(rec.contactNote || '').replace(/"/g, '&quot;')}" oninput="updateOutreach('${d.id}', 'contactNote', this.value)" placeholder="Owner name / phone / last call note..." class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
+          </div>
+        `;
+      }).join('');
+
+      dueBadge.textContent = `${dueCount} Due`;
+    }
+
+    function updateOutreach(dealId, field, value) {
+      const todayISO = new Date().toISOString().slice(0, 10);
+      outreachData[dealId] = outreachData[dealId] || { stage: 'Not Contacted', followUpDate: todayISO, contactNote: '' };
+      outreachData[dealId][field] = value;
+      saveOutreachState();
+    }
+
+    function recalculateAll() {
+      const offer = Number(document.getElementById('calc-offer').value) || 0;
+      const closing = Number(document.getElementById('calc-closing').value) || 0;
+      const arv = Number(document.getElementById('calc-arv').value) || 0;
+      const rent = Number(document.getElementById('calc-rent').value) || 0;
+      const opexPct = Number(document.getElementById('calc-opex').value) || 38;
+
+      document.getElementById('calc-opex-label').textContent = `${opexPct}%`;
+
+      // Sum 8 trade lines
+      let totalRehab = 0;
+      REHAB_TRADE_TEMPLATES.forEach(item => {
+        const matEl = document.querySelector(`[data-rehab-mat="${item.id}"]`);
+        const labEl = document.querySelector(`[data-rehab-lab="${item.id}"]`);
+        const lineSum = (Number(matEl?.value) || 0) + (Number(labEl?.value) || 0);
+        totalRehab += lineSum;
+        const lineTotalEl = document.getElementById(`rehab-line-total-${item.id}`);
+        if (lineTotalEl) lineTotalEl.textContent = fmtCurrency(lineSum);
+      });
+
+      document.getElementById('calc-rehab-total-badge').textContent = `Total Rehab: ${fmtCurrency(totalRehab)}`;
+
+      const allIn = offer + totalRehab + closing;
+      const forcedEquity = arv - allIn;
+      const mao70 = (arv * 0.70) - totalRehab;
+      const rentRatio = allIn > 0 ? (rent / allIn) * 100 : 0;
+      const monthlyNoi = rent * (1 - opexPct / 100);
+      const annualNoi = monthlyNoi * 12;
+      const capRate = allIn > 0 ? (annualNoi / allIn) * 100 : 0;
+
+      document.getElementById('out-allin').textContent = fmtCurrency(allIn);
+      document.getElementById('out-equity').textContent = fmtCurrency(forcedEquity);
+      document.getElementById('out-mao').textContent = fmtCurrency(mao70);
+      document.getElementById('out-rent-ratio').textContent = rentRatio.toFixed(2) + '%';
+      document.getElementById('out-monthly-noi').innerHTML = `${fmtCurrency(monthlyNoi)}<span class="text-sm font-medium text-emerald-100">/mo</span>`;
+      document.getElementById('out-annual-noi').textContent = `${fmtCurrency(annualNoi)} / year net operating income`;
+      document.getElementById('out-cap-rate').textContent = fmtPct(capRate);
+
+      const diff = mao70 - offer;
+      const verdictEl = document.getElementById('calc-70-verdict');
+      const diffEl = document.getElementById('out-mao-diff');
+      if (diff >= 0) {
+        verdictEl.textContent = 'Passes 70% Rule';
+        verdictEl.className = 'px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300';
+        diffEl.textContent = `${fmtCurrency(diff)} below max offer`;
+        diffEl.className = 'text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5';
+      } else {
+        verdictEl.textContent = 'Above 70% Ceiling';
+        verdictEl.className = 'px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300';
+        diffEl.textContent = `${fmtCurrency(Math.abs(diff))} over 70% rule`;
+        diffEl.className = 'text-[11px] text-amber-600 dark:text-amber-400 font-semibold mt-0.5';
+      }
+
+      // BRRRR Refinance Math
+      const ltv = (Number(document.getElementById('brrrr-ltv').value) || 75) / 100;
+      const annualRate = (Number(document.getElementById('brrrr-rate').value) || 7.25) / 100;
+      const years = Number(document.getElementById('brrrr-term').value) || 30;
+
+      const refiLoan = arv * ltv;
+      const cashLeft = allIn - refiLoan;
+      const monthlyRate = annualRate / 12;
+      const numPayments = years * 12;
+      let monthlyPI = 0;
+      if (refiLoan > 0 && monthlyRate > 0) {
+        monthlyPI = refiLoan * (monthlyRate * Math.pow(1 + monthlyRate, numPayments)) / (Math.pow(1 + monthlyRate, numPayments) - 1);
+      }
+      const netCashFlow = monthlyNoi - monthlyPI;
+
+      document.getElementById('out-refi-loan').textContent = fmtCurrency(refiLoan);
+      const cashLeftEl = document.getElementById('out-cash-left');
+      if (cashLeft <= 0) {
+        cashLeftEl.textContent = `${fmtCurrency(Math.abs(cashLeft))} Surplus Cash Out!`;
+        cashLeftEl.className = 'font-extrabold text-brand dark:text-emerald-400';
+      } else {
+        cashLeftEl.textContent = `${fmtCurrency(cashLeft)} left in deal`;
+        cashLeftEl.className = 'font-extrabold text-slate-900 dark:text-white';
+      }
+
+      document.getElementById('out-mortgage').textContent = `${fmtCurrency(monthlyPI)}/mo`;
+      const netCfEl = document.getElementById('out-net-cashflow');
+      netCfEl.textContent = `${netCashFlow >= 0 ? '+' : '-'}${fmtCurrency(Math.abs(netCashFlow))}/mo`;
+      netCfEl.className = netCashFlow >= 0
+        ? 'text-lg font-black text-brand dark:text-emerald-400'
+        : 'text-lg font-black text-rose-600 dark:text-rose-400';
+    }
+
+    function saveCalcToPipeline() {
+      if (activeCalcDealId === 'custom') {
+        openDealModal();
+        document.getElementById('modal-offer').value = document.getElementById('calc-offer').value;
+        document.getElementById('modal-arv').value = document.getElementById('calc-arv').value;
+        document.getElementById('modal-rent').value = document.getElementById('calc-rent').value;
+        document.getElementById('modal-opex').value = document.getElementById('calc-opex').value;
+        let totalRehab = 0;
+        REHAB_TRADE_TEMPLATES.forEach(item => {
+          totalRehab += (Number(document.querySelector(`[data-rehab-mat="${item.id}"]`)?.value) || 0) +
+                        (Number(document.querySelector(`[data-rehab-lab="${item.id}"]`)?.value) || 0);
+        });
+        document.getElementById('modal-rehab').value = totalRehab;
+        return;
+      }
+
+      const idx = deals.findIndex(d => d.id === activeCalcDealId);
+      if (idx === -1) return;
+
+      let totalRehab = 0;
+      REHAB_TRADE_TEMPLATES.forEach(item => {
+        totalRehab += (Number(document.querySelector(`[data-rehab-mat="${item.id}"]`)?.value) || 0) +
+                      (Number(document.querySelector(`[data-rehab-lab="${item.id}"]`)?.value) || 0);
+      });
+
+      deals[idx].targetOffer = Number(document.getElementById('calc-offer').value) || 0;
+      deals[idx].rehabCost = totalRehab;
+      deals[idx].arv = Number(document.getElementById('calc-arv').value) || 0;
+      deals[idx].rent = Number(document.getElementById('calc-rent').value) || 0;
+      deals[idx].opexPct = Number(document.getElementById('calc-opex').value) || 38;
+
+      saveState();
+      populateCalcDropdown();
+      renderPipeline();
+      showToast(`Saved updated underwriting for ${deals[idx].address}!`);
+    }
+
+    // =====================================================================
+    // DRIVING FOR DOLLARS FIELD LEAD CAPTURE
+    // =====================================================================
+    function submitFieldLead(e) {
+      e.preventDefault();
+      const address = document.getElementById('lead-address').value.trim();
+      const city = document.getElementById('lead-city').value;
+      const beds = document.getElementById('lead-beds').value.trim() || '3bd/1ba';
+      const offer = Number(document.getElementById('lead-offer').value) || 45000;
+      const rehab = Number(document.getElementById('lead-rehab').value) || 20000;
+      const rent = Number(document.getElementById('lead-rent').value) || 1200;
+      const rawNotes = document.getElementById('lead-notes').value.trim();
+
+      const checkedClues = Array.from(document.querySelectorAll('input[name="lead-clues"]:checked')).map(cb => cb.value);
+      const cluesStr = checkedClues.length ? `[Spotted: ${checkedClues.join(', ')}] ` : '';
+      const todayStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+      const newDeal = {
+        id: 'lead-' + Date.now(),
+        address,
+        city,
+        status: 'Field Lead (Driving)',
+        mls: 'Off-Market Lead',
+        brokerage: 'Direct / County Assessor',
+        beds,
+        sqft: 1050,
+        year: 1920,
+        dom: `Spotted ${todayStr}`,
+        listPrice: offer + 15000,
+        targetOffer: offer,
+        rehabCost: rehab,
+        arv: Math.round((offer + rehab) * 1.85 / 1000) * 1000,
+        rent,
+        opexPct: 38,
+        notes: `${cluesStr}${rawNotes || 'Logged while driving for dollars.'}`
+      };
+
+      deals.unshift(newDeal);
+      saveState();
+      populateCalcDropdown();
+      renderPipeline();
+      renderFieldLeads();
+      renderOutreachTracker();
+
+      document.getElementById('driving-form').reset();
+      showToast(`Added ${address} (${city}) to Deal Pipeline!`);
+    }
+
+    function renderFieldLeads() {
+      const fieldLeads = deals.filter(d => d.status && d.status.toLowerCase().includes('field lead'));
+      const container = document.getElementById('field-leads-list');
+      if (fieldLeads.length === 0) {
+        container.innerHTML = `<div class="p-6 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-dashed border-slate-300 dark:border-slate-700 text-center">
+          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">No field leads logged yet. Use the form on the left next time you spot a rough house while driving!</p>
+        </div>`;
+        return;
+      }
+
+      container.innerHTML = fieldLeads.map(lead => {
+        const m = computeMetrics(lead);
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex flex-col gap-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-brand text-white">${lead.city}</span>
+                  <span class="text-sm font-extrabold text-slate-900 dark:text-white">${lead.address}</span>
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">${lead.notes}</p>
+                <p class="text-[11px] text-slate-400 mt-1">Offer ${fmtCurrency(lead.targetOffer)} + Rehab ${fmtCurrency(lead.rehabCost)} = All-In ${fmtCurrency(m.allIn)} &bull; Cap ${fmtPct(m.capRate)}</p>
+              </div>
+              <button onclick="loadDealIntoCalculator('${lead.id}')" class="px-3 py-2 rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-bold shrink-0 transition">
+                Underwrite &rarr;
+              </button>
+            </div>
+            ${renderQuickLinksHTML(lead)}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =====================================================================
+    // ADD / EDIT / DELETE DEAL MODAL
+    // =====================================================================
+    function openDealModal(dealId = null) {
+      const modal = document.getElementById('deal-modal');
+      modal.classList.remove('hidden');
+
+      if (dealId) {
+        const d = deals.find(item => item.id === dealId);
+        if (!d) return;
+        document.getElementById('deal-modal-title').textContent = `Edit ${d.address}`;
+        document.getElementById('modal-deal-id').value = d.id;
+        document.getElementById('modal-address').value = d.address;
+        document.getElementById('modal-city').value = d.city;
+        document.getElementById('modal-status').value = d.status;
+        document.getElementById('modal-mls').value = d.mls;
+        document.getElementById('modal-brokerage').value = d.brokerage;
+        document.getElementById('modal-beds').value = d.beds;
+        document.getElementById('modal-sqft').value = d.sqft;
+        document.getElementById('modal-year').value = d.year;
+        document.getElementById('modal-dom').value = d.dom;
+        document.getElementById('modal-list').value = d.listPrice;
+        document.getElementById('modal-offer').value = d.targetOffer;
+        document.getElementById('modal-rehab').value = d.rehabCost;
+        document.getElementById('modal-arv').value = d.arv;
+        document.getElementById('modal-rent').value = d.rent;
+        document.getElementById('modal-opex').value = d.opexPct;
+        document.getElementById('modal-notes').value = d.notes;
+      } else {
+        document.getElementById('deal-modal-title').textContent = 'Add Property to Pipeline';
+        document.getElementById('deal-modal-form').reset();
+        document.getElementById('modal-deal-id').value = '';
+      }
+    }
+
+    function closeDealModal() {
+      document.getElementById('deal-modal').classList.add('hidden');
+    }
+
+    function saveDealModal(e) {
+      e.preventDefault();
+      const id = document.getElementById('modal-deal-id').value;
+      const dealObj = {
+        id: id || 'deal-' + Date.now(),
+        address: document.getElementById('modal-address').value.trim(),
+        city: document.getElementById('modal-city').value,
+        status: document.getElementById('modal-status').value.trim() || 'Active',
+        mls: document.getElementById('modal-mls').value.trim() || 'MLS Active',
+        brokerage: document.getElementById('modal-brokerage').value.trim() || 'Local MLS',
+        beds: document.getElementById('modal-beds').value.trim() || '3bd/1ba',
+        sqft: Number(document.getElementById('modal-sqft').value) || 1000,
+        year: Number(document.getElementById('modal-year').value) || 1920,
+        dom: document.getElementById('modal-dom').value.trim() || 'New',
+        listPrice: Number(document.getElementById('modal-list').value) || 0,
+        targetOffer: Number(document.getElementById('modal-offer').value) || 0,
+        rehabCost: Number(document.getElementById('modal-rehab').value) || 0,
+        arv: Number(document.getElementById('modal-arv').value) || 0,
+        rent: Number(document.getElementById('modal-rent').value) || 0,
+        opexPct: Number(document.getElementById('modal-opex').value) || 38,
+        notes: document.getElementById('modal-notes').value.trim()
+      };
+
+      if (id) {
+        const idx = deals.findIndex(d => d.id === id);
+        if (idx !== -1) deals[idx] = dealObj;
+        showToast(`Updated ${dealObj.address}`);
+      } else {
+        deals.unshift(dealObj);
+        showToast(`Added ${dealObj.address} to pipeline!`);
+      }
+
+      saveState();
+      populateCalcDropdown();
+      renderPipeline();
+      renderFieldLeads();
+      closeDealModal();
+    }
+
+    function deleteDeal(dealId) {
+      const target = deals.find(d => d.id === dealId);
+      if (!target) return;
+      deals = deals.filter(d => d.id !== dealId);
+      saveState();
+      populateCalcDropdown();
+      renderPipeline();
+      renderFieldLeads();
+      showToast(`Removed ${target.address} from pipeline.`);
+    }
+
+    // Glossary Modal
+    function openGlossaryModal() {
+      document.getElementById('glossary-modal').classList.remove('hidden');
+    }
+    function closeGlossaryModal() {
+      document.getElementById('glossary-modal').classList.add('hidden');
+    }
+
+    // =====================================================================
+    // CSV & JSON EXPORT / IMPORT
+    // =====================================================================
+    function exportCSV() {
+      const headers = [
+        'Address', 'Town', 'Status', 'MLS', 'Brokerage', 'Beds/Baths', 'SqFt', 'Year Built', 'DOM',
+        'List Price', 'Target Offer', 'Est Rehab', 'All-In Cost', '70% Rule Max Offer', 'Est ARV',
+        'Day-1 Forced Equity', 'Est Monthly Rent', 'Rent-to-Cost %', 'OpEx %', 'Monthly NOI', 'Cap Rate %', 'Notes'
+      ];
+
+      const rows = deals.map(d => {
+        const m = computeMetrics(d);
+        return [
+          d.address, d.city, d.status, d.mls, d.brokerage, d.beds, d.sqft, d.year, d.dom,
+          d.listPrice, d.targetOffer, d.rehabCost, m.allIn, Math.round(m.mao70), d.arv,
+          Math.round(m.forcedEquity), d.rent, m.rentRatio.toFixed(2) + '%', d.opexPct + '%',
+          Math.round(m.monthlyNoi), m.capRate.toFixed(1) + '%', d.notes
+        ].map(val => `"${String(val ?? '').replace(/"/g, '""')}"`).join(',');
+      });
+
+      const csvContent = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Central_Iowa_Deal_Finder_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported pipeline to CSV!');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(deals, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Central_Iowa_Deals_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Downloaded JSON backup!');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed)) throw new Error('Invalid format');
+          deals = parsed;
+          saveState();
+          populateCalcDropdown();
+          renderPipeline();
+          renderFieldLeads();
+          showToast(`Imported ${deals.length} properties!`);
+        } catch (err) {
+          showToast('Invalid JSON backup file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // Initialize Application
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      loadExtraState();
+      updateBadges();
+      populateCalcDropdown();
+      handleCalcSelectChange();
+      renderPipeline();
+      renderFieldLeads();
+      renderOutreachTracker();
+    });
+  </script>
+</body>
+</html>
